@@ -214,12 +214,49 @@ export class BobbinArraySystem {
     this.collisionFlashes = [];
   }
 
+  _getSchedule() {
+    const schedules = {
+      'TUT-00': [
+        { phase: 'cyan', duration: 5.0 },
+        { phase: 'amber', duration: 3.5 },
+        { phase: 'red', duration: 3.5 },
+      ],
+      'PRG-01': [
+        { phase: 'cyan', duration: 4.0 },
+        { phase: 'amber', duration: 3.5 },
+        { phase: 'red', duration: 3.5 },
+      ],
+      'PRG-02': [
+        { phase: 'cyan', duration: 3.2 },
+        { phase: 'red', duration: 2.8 },
+        { phase: 'amber', duration: 3.0 },
+        { phase: 'red', duration: 2.5 },
+      ],
+      'PRG-03': [
+        { phase: 'amber', duration: 2.5 },
+        { phase: 'cyan', duration: 2.8 },
+        { phase: 'red', duration: 2.4 },
+        { phase: 'amber', duration: 2.0 },
+      ],
+      'PRG-04': [
+        { phase: 'red', duration: 2.2 },
+        { phase: 'cyan', duration: 2.4 },
+        { phase: 'amber', duration: 2.0 },
+        { phase: 'cyan', duration: 1.8 },
+        { phase: 'red', duration: 2.2 },
+      ],
+    };
+    return schedules[this.activeProgram.id] || schedules['PRG-01'];
+  }
+
   getActivePhase() {
-    return this.phaseOrder[this.phaseIndex];
+    const sched = this._getSchedule();
+    return sched[this.phaseIndex % sched.length].phase;
   }
 
   getPhaseTimeLeft() {
-    return Math.max(0, this.phaseDuration - this.phaseTimer);
+    const sched = this._getSchedule();
+    return Math.max(0, sched[this.phaseIndex % sched.length].duration - this.phaseTimer);
   }
 
   get activeProgram() {
@@ -494,9 +531,11 @@ export class BobbinArraySystem {
     if (this.collisionCooldown > 0) {
       this.collisionCooldown = Math.max(0, this.collisionCooldown - dt);
     }
-    if (this.phaseTimer >= this.phaseDuration) {
-      this.phaseTimer -= this.phaseDuration;
-      this.phaseIndex = (this.phaseIndex + 1) % this.phaseOrder.length;
+    const sched = this._getSchedule();
+    const curDuration = sched[this.phaseIndex % sched.length].duration;
+    if (this.phaseTimer >= curDuration) {
+      this.phaseTimer -= curDuration;
+      this.phaseIndex = (this.phaseIndex + 1) % sched.length;
     }
     for (let i = this.windPulses.length - 1; i >= 0; i -= 1) {
       this.windPulses[i].life -= dt;
