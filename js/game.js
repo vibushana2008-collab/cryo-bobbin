@@ -1,5 +1,6 @@
 import { InputHandler } from './input.js';
 import { FrozenVault } from './vault.js';
+import { BobbinArraySystem, BARRIER_COLORS } from './arrays.js';
 
 export const GAME_CONFIG = {
   width: 960,
@@ -19,6 +20,8 @@ export class Game {
 
     this.input = new InputHandler(canvas, this.width, this.height);
     this.vault = new FrozenVault(this.width, this.height);
+    this.arrays = new BobbinArraySystem();
+    this.ui = this._bindUI();
 
     this.rafId = null;
     this.lastTime = 0;
@@ -49,7 +52,99 @@ export class Game {
     this.state.player.x = this.width / 2;
     this.state.player.y = this.height / 2;
     this.state.clicks = [];
+    this._syncUI();
     window.addEventListener('resize', () => this._configureCanvas());
+  }
+
+  _bindUI() {
+    const ui = {
+      programBadge: document.getElementById('programBadge'),
+      programButtons: document.getElementById('programButtons'),
+      spoolList: document.getElementById('spoolList'),
+      windBtn: document.getElementById('windBtn'),
+      unwindBtn: document.getElementById('unwindBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      tensionState: document.getElementById('tensionState'),
+      tensionValue: document.getElementById('tensionValue'),
+      tensionFill: document.getElementById('tensionFill'),
+      spoolSelectedLabel: document.getElementById('spoolSelectedLabel'),
+      capacityValue: document.getElementById('capacityValue'),
+      capacityFill: document.getElementById('capacityFill'),
+      barrierList: document.getElementById('barrierList'),
+    };
+
+    ui.programButtons.innerHTML = '';
+    this.arrays.programs.forEach((prog, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = prog.id;
+      btn.title = prog.name;
+      btn.addEventListener('click', () => {
+        this.arrays.selectProgram(idx);
+        this._syncUI();
+      });
+      ui.programButtons.appendChild(btn);
+    });
+
+    ui.windBtn.addEventListener('click', () => {
+      this.arrays.adjustSelected(8);
+      this._syncUI();
+    });
+    ui.unwindBtn.addEventListener('click', () => {
+      this.arrays.adjustSelected(-8);
+      this._syncUI();
+    });
+    ui.resetBtn.addEventListener('click', () => {
+      this.arrays.resetActiveProgram();
+      this._syncUI();
+    });
+
+    return ui;
+  }
+
+  _syncUI() {
+    const { ui } = this;
+    const prog = this.arrays.activeProgram;
+    const spool = this.arrays.selectedSpool;
+
+    ui.programBadge.textContent = prog.id;
+    Array.from(ui.programButtons.children).forEach((btn, idx) => {
+      btn.classList.toggle('active', idx === this.arrays.activeIndex);
+    });
+
+    ui.spoolList.innerHTML = '';
+    prog.spools.forEach((s, idx) => {
+      const palette = BARRIER_COLORS[s.color] || BARRIER_COLORS.cyan;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'spool-btn' + (idx === this.arrays.selectedSpoolIndex ? ' active' : '');
+      btn.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${s.id}</span><span>${Math.round(s.used)}%</span>`;
+      btn.addEventListener('click', () => {
+        this.arrays.selectSpool(idx);
+        this._syncUI();
+      });
+      ui.spoolList.appendChild(btn);
+    });
+
+    const pct = Math.round(spool.tension * 100);
+    ui.tensionValue.textContent = `${pct}%`;
+    ui.tensionFill.style.width = `${pct}%`;
+    ui.tensionState.textContent = pct < 35 ? 'LOW' : pct > 80 ? 'HIGH' : 'OPTIMAL';
+
+    ui.spoolSelectedLabel.textContent = `${spool.id} (${spool.color.toUpperCase()})`;
+    ui.capacityValue.textContent = `${Math.round(spool.used)} / ${spool.capacity}`;
+    ui.capacityFill.style.width = `${(spool.used / spool.capacity) * 100}%`;
+    ui.capacityFill.style.background = (BARRIER_COLORS[spool.color] || BARRIER_COLORS.cyan).hex;
+
+    ui.barrierList.innerHTML = '';
+    for (const br of prog.barriers) {
+      const palette = BARRIER_COLORS[br.color] || BARRIER_COLORS.cyan;
+      const synced = this.arrays.isBarrierSynced(br);
+      const li = document.createElement('li');
+      li.className = 'barrier-item';
+      li.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${br.id}</span><span class="${synced ? 'status-open' : 'status-locked'}">${synced ? 'OPEN' : `LOCK ${br.threshold}%`}</span>`;
+      ui.barrierList.appendChild(li);
+    }
   }
 
   start() {
@@ -103,11 +198,28 @@ export class Game {
     }
 
     this.vault.update(dt);
+    this.arrays.update(dt);
+
+    if (this.input.wasKeyPressed('KeyE')) {
+      this.arrays.adjustSelected(8);
+      this._syncUI();
+    }
+    if (this.input.wasKeyPressed('KeyQ')) {
+      this.arrays.adjustSelected(-8);
+      this._syncUI();
+    }
+    if (this.input.wasKeyPressed('Tab')) {
+      this.arrays.cycleSpool();
+      this._syncUI();
+    }
 
     player.x = Math.max(this.vault.bounds.left + player.radius, Math.min(this.vault.bounds.right - player.radius, player.x));
     player.y = Math.max(this.vault.bounds.top + player.radius, Math.min(this.vault.bounds.bottom - player.radius, player.y));
 
     if (this.input.wasMousePressed(0)) {
+      if (this.arrays.handleClick(this.input.mouse.x, this.input.mouse.y)) {
+        this._syncUI();
+      }
       this.state.clicks.push({
         x: this.input.mouse.x,
         y: this.input.mouse.y,
@@ -119,6 +231,8 @@ export class Game {
       this.state.player.x = this.width / 2;
       this.state.player.y = this.height / 2;
       this.state.clicks = [];
+      this.arrays.resetActiveProgram();
+      this._syncUI();
     }
 
     for (let i = this.state.clicks.length - 1; i >= 0; i -= 1) {
@@ -132,8 +246,9 @@ export class Game {
   render() {
     const { ctx } = this;
 
-    // Render frozen storage vault environment
+    // Render frozen storage vault environment & active bobbin array
     this.vault.render(ctx);
+    this.arrays.render(ctx);
 
     // Mouse click ripples
     for (const click of this.state.clicks) {

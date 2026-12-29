@@ -3,14 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cryo Bobbin — HTML5 Canvas</title>
+  <title>Cryo Bobbin — Frozen Vault</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="canvas-wrapper">
-    <canvas id="gameCanvas" width="960" height="600" tabindex="0">
-      Your browser does not support the HTML5 canvas element.
-    </canvas>
+  <main class="app-shell">
+    <section class="canvas-wrapper">
+      <canvas id="gameCanvas" width="960" height="600" tabindex="0">
+        Your browser does not support the HTML5 canvas element.
+      </canvas>
+    </section>
+
+    <aside class="hud-panel" aria-label="Bobbin Control Interface">
+      <header class="hud-header">
+        <h1>CRYO BOBBIN</h1>
+        <span id="programBadge" class="badge">PRG-01</span>
+      </header>
+
+      <section class="hud-section">
+        <h2>Puzzle Programs</h2>
+        <div id="programButtons" class="btn-grid"></div>
+      </section>
+
+      <section class="hud-section">
+        <h2>Bobbin Controls</h2>
+        <div id="spoolList" class="spool-list"></div>
+        <div class="btn-row">
+          <button id="unwindBtn" type="button">− Unwind (Q)</button>
+          <button id="windBtn" type="button">+ Wind (E)</button>
+        </div>
+        <button id="resetBtn" type="button" class="btn-secondary">Reset Array (R)</button>
+      </section>
+
+      <section class="hud-section">
+        <h2>Thread Tension</h2>
+        <div class="meter-label">
+          <span id="tensionState">OPTIMAL</span>
+          <span id="tensionValue">0%</span>
+        </div>
+        <div class="meter-track">
+          <div id="tensionFill" class="meter-fill tension"></div>
+        </div>
+      </section>
+
+      <section class="hud-section">
+        <h2>Spool Capacity</h2>
+        <div class="meter-label">
+          <span id="spoolSelectedLabel">S1</span>
+          <span id="capacityValue">0 / 100</span>
+        </div>
+        <div class="meter-track">
+          <div id="capacityFill" class="meter-fill capacity"></div>
+        </div>
+      </section>
+
+      <section class="hud-section">
+        <h2>Barrier Colors</h2>
+        <ul id="barrierList" class="barrier-list"></ul>
+      </section>
+    </aside>
   </main>
 
   <script type="module" src="js/main.js"></script>
