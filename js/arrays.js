@@ -143,10 +143,24 @@ export class BobbinArraySystem {
     this.selectedSpoolIndex = (this.selectedSpoolIndex + 1) % p.spools.length;
   }
 
+  getTensionRange() {
+    return { min: 0.35, max: 0.78 };
+  }
+
+  getTensionStatus(spool) {
+    const { min, max } = this.getTensionRange();
+    if (spool.tension < min) return 'SLACK';
+    if (spool.tension > max) return 'OVER';
+    return 'OPTIMAL';
+  }
+
   adjustSelected(delta) {
     const s = this.selectedSpool;
     s.used = Math.max(0, Math.min(s.capacity, s.used + delta));
-    s.tension = Math.max(0.08, Math.min(0.98, s.used / s.capacity));
+    const targetTension = s.used / s.capacity;
+    // Slight dynamic surge when winding quickly so players manage tension
+    const surge = delta > 0 ? 0.06 : -0.04;
+    s.tension = Math.max(0.05, Math.min(0.99, targetTension + surge));
   }
 
   resetActiveProgram() {
@@ -233,7 +247,17 @@ export class BobbinArraySystem {
   isBarrierSynced(barrier) {
     const p = this.activeProgram;
     const spool = p.spools.find((s) => s.color === barrier.color);
-    return Boolean(spool && spool.used >= barrier.threshold);
+    if (!spool || spool.used < barrier.threshold) return false;
+    return this.getTensionStatus(spool) === 'OPTIMAL';
+  }
+
+  getBarrierStatus(barrier) {
+    const p = this.activeProgram;
+    const spool = p.spools.find((s) => s.color === barrier.color);
+    if (!spool || spool.used < barrier.threshold) return 'LOCKED';
+    const tStatus = this.getTensionStatus(spool);
+    if (tStatus !== 'OPTIMAL') return 'BAD_SEAM';
+    return 'OPEN';
   }
 
   update(dt) {
@@ -364,25 +388,32 @@ export class BobbinArraySystem {
     // 2. Color-coded barriers
     for (const br of p.barriers) {
       const palette = BARRIER_COLORS[br.color] || BARRIER_COLORS.cyan;
-      const synced = this.isBarrierSynced(br);
+      const status = this.getBarrierStatus(br);
+      const isOpen = status === 'OPEN';
+      const isBadSeam = status === 'BAD_SEAM';
 
       ctx.save();
-      ctx.fillStyle = synced ? 'rgba(94, 234, 212, 0.28)' : palette.glow;
-      ctx.strokeStyle = synced ? '#5eead4' : palette.hex;
+      ctx.fillStyle = isOpen
+        ? 'rgba(94, 234, 212, 0.28)'
+        : isBadSeam
+          ? 'rgba(248, 113, 113, 0.35)'
+          : palette.glow;
+      ctx.strokeStyle = isOpen ? '#5eead4' : isBadSeam ? '#f87171' : palette.hex;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(br.x, br.y, br.w, br.h, 4);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#e6f4ff';
+      ctx.fillStyle = isBadSeam ? '#fecaca' : '#e6f4ff';
       ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(
-        synced ? `${br.id} OPEN` : `${br.id} ${br.threshold}%`,
-        br.x + br.w / 2,
-        br.y - 5
-      );
+      const label = isOpen
+        ? `${br.id} OPEN`
+        : isBadSeam
+          ? `${br.id} BAD SEAM`
+          : `${br.id} ${br.threshold}%`;
+      ctx.fillText(label, br.x + br.w / 2, br.y - 5);
       ctx.restore();
     }
 

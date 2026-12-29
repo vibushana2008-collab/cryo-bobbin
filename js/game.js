@@ -133,9 +133,17 @@ export class Game {
     });
 
     const pct = Math.round(spool.tension * 100);
+    const tStatus = this.arrays.getTensionStatus(spool);
     ui.tensionValue.textContent = `${pct}%`;
     ui.tensionFill.style.width = `${pct}%`;
-    ui.tensionState.textContent = pct < 35 ? 'LOW' : pct > 80 ? 'HIGH' : 'OPTIMAL';
+    ui.tensionState.textContent =
+      tStatus === 'SLACK' ? 'SLACK (TOO LOW)' : tStatus === 'OVER' ? 'OVER-TENSION' : 'OPTIMAL (35-78%)';
+    ui.tensionFill.style.background =
+      tStatus === 'OPTIMAL'
+        ? 'linear-gradient(90deg, #4fc3f7, #5eead4)'
+        : tStatus === 'OVER'
+          ? '#f87171'
+          : '#f6ad55';
 
     ui.spoolSelectedLabel.textContent = `${spool.id} (${spool.color.toUpperCase()})`;
     ui.capacityValue.textContent = `${Math.round(spool.used)} / ${spool.capacity}`;
@@ -145,10 +153,17 @@ export class Game {
     ui.barrierList.innerHTML = '';
     for (const br of prog.barriers) {
       const palette = BARRIER_COLORS[br.color] || BARRIER_COLORS.cyan;
-      const synced = this.arrays.isBarrierSynced(br);
+      const status = this.arrays.getBarrierStatus(br);
+      const text =
+        status === 'OPEN'
+          ? 'OPEN'
+          : status === 'BAD_SEAM'
+            ? 'BAD SEAM'
+            : `LOCK ${br.threshold}%`;
+      const cls = status === 'OPEN' ? 'status-open' : 'status-locked';
       const li = document.createElement('li');
       li.className = 'barrier-item';
-      li.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${br.id}</span><span class="${synced ? 'status-open' : 'status-locked'}">${synced ? 'OPEN' : `LOCK ${br.threshold}%`}</span>`;
+      li.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${br.id}</span><span class="${cls}">${text}</span>`;
       ui.barrierList.appendChild(li);
     }
   }
