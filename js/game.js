@@ -79,6 +79,11 @@ export class Game {
       barrierList: document.getElementById('barrierList'),
       seamPatternList: document.getElementById('seamPatternList'),
       seamStatus: document.getElementById('seamStatus'),
+      levelProgress: document.getElementById('levelProgress'),
+      activeBarrierPhase: document.getElementById('activeBarrierPhase'),
+      seamPercentValue: document.getElementById('seamPercentValue'),
+      seamPercentFill: document.getElementById('seamPercentFill'),
+      fractureWarningBox: document.getElementById('fractureWarningBox'),
     };
 
     ui.programButtons.innerHTML = '';
@@ -185,9 +190,30 @@ export class Game {
       ui.seamPatternList.appendChild(li);
     });
     const match = this.arrays.checkPatternMatch();
-    const phase = this.arrays.getActivePhase().toUpperCase();
+    const phaseKey = this.arrays.getActivePhase();
+    const phasePalette = BARRIER_COLORS[phaseKey] || BARRIER_COLORS.cyan;
+    const phase = phaseKey.toUpperCase();
     const timeLeft = this.arrays.getPhaseTimeLeft().toFixed(1);
     ui.programBadge.textContent = `${prog.id} • ${phase} ${timeLeft}s`;
+
+    // Level progress & active barrier color
+    ui.levelProgress.textContent = `LEVEL ${this.arrays.activeIndex + 1} / ${this.arrays.programs.length} (${prog.id})`;
+    ui.activeBarrierPhase.innerHTML = `<span class="swatch" style="background:${phasePalette.hex}"></span>${phase} ${timeLeft}s`;
+
+    // Seam completion percentage
+    const totalSteps = Math.max(1, pattern.length + prog.barriers.length);
+    const doneBarriers = prog.barriers.filter((br) => this.arrays.isBarrierSynced(br)).length;
+    const completionPct = Math.round(((Math.min(this.arrays.seamStep, pattern.length) + doneBarriers) / totalSteps) * 100);
+    ui.seamPercentValue.textContent = `${completionPct}%`;
+    ui.seamPercentFill.style.width = `${completionPct}%`;
+    ui.seamPercentFill.style.background = completionPct === 100 ? '#5eead4' : '#4fc3f7';
+
+    // Frost fracture warning indicator
+    if (this.arrays.penalties > 0) {
+      ui.fractureWarningBox.innerHTML = `<span style="color:#f87171">⚠ ${this.arrays.penalties} HIT(S) — WATCH CRACKS</span>`;
+    } else {
+      ui.fractureWarningBox.innerHTML = '<span class="status-open">CLEAR — NO FRACTURE HIT</span>';
+    }
     if (match.matched) {
       ui.seamStatus.innerHTML = `<span class="status-open">✓ ${match.details}</span>`;
     } else if (this.arrays.seamWarning) {
@@ -252,9 +278,12 @@ export class Game {
     if (this.arrays.checkCollisions(this.vault.floorFractures)) {
       this._syncUI();
     }
-    const phase = this.arrays.getActivePhase().toUpperCase();
+    const phaseKey = this.arrays.getActivePhase();
+    const phasePalette = BARRIER_COLORS[phaseKey] || BARRIER_COLORS.cyan;
+    const phase = phaseKey.toUpperCase();
     const timeLeft = this.arrays.getPhaseTimeLeft().toFixed(1);
     this.ui.programBadge.textContent = `${this.arrays.activeProgram.id} • ${phase} ${timeLeft}s`;
+    this.ui.activeBarrierPhase.innerHTML = `<span class="swatch" style="background:${phasePalette.hex}"></span>${phase} ${timeLeft}s`;
 
     // Direct bobbin selection with 1 / 2 / 3
     if (this.input.wasKeyPressed('Digit1')) { this.arrays.selectSpool(0); this._syncUI(); }
