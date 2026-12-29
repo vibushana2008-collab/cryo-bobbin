@@ -786,10 +786,14 @@ export class BobbinArraySystem {
         ctx.stroke();
       }
 
-      ctx.fillStyle = remaining === 0 ? '#fca5a5' : '#ffffff';
+      ctx.fillStyle = remaining === 0 ? '#fca5a5' : remaining <= 20 ? '#fcd34d' : '#ffffff';
       ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(remaining === 0 ? `${s.id} EMPTY` : `${s.id} ${remaining} LEFT`, s.x, s.y + 42);
+      ctx.fillText(
+        remaining === 0 ? `${s.id} EMPTY` : remaining <= 20 ? `${s.id} LOW (${remaining})` : `${s.id} ${remaining} LEFT`,
+        s.x,
+        s.y + 42
+      );
       ctx.restore();
     });
 
