@@ -796,22 +796,37 @@ export class BobbinArraySystem {
     // 6. Pattern match verification banner on canvas
     const match = this.checkPatternMatch();
     if (p.isTutorial && !match.matched) {
+      const s = p.spools[0];
+      const stepRotate = Math.abs(s.angle || 0) > 0.2;
+      const stepWind = s.used >= 30;
+      const stepTension = this.getTensionStatus(s) === 'OPTIMAL';
+      const stepConnect = this.isBarrierSynced(p.barriers[0]);
+
       ctx.save();
-      ctx.fillStyle = 'rgba(11, 24, 38, 0.86)';
-      ctx.strokeStyle = 'rgba(79, 195, 247, 0.65)';
+      ctx.fillStyle = 'rgba(11, 24, 38, 0.9)';
+      ctx.strokeStyle = 'rgba(79, 195, 247, 0.7)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(190, 388, 580, 68, 8);
+      ctx.roundRect(150, 382, 660, 102, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#7cd4ff';
+      ctx.textAlign = 'left';
       ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('TUTORIAL: 1) Wait for CYAN phase   2) Hold E or drag S1 CW', 480, 415);
-      ctx.fillStyle = '#cfe8f7';
+      ctx.fillStyle = '#7cd4ff';
+      ctx.fillText('TUTORIAL CHECKLIST (Wait for CYAN phase to wind):', 172, 405);
+
       ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText('Keep tension between 35%–78% to open BR-1 (45% thread required).', 480, 439);
+      const rows = [
+        [stepRotate, '1. Rotate bobbin: Hold E / Q, scroll wheel, or drag S1'],
+        [stepWind, '2. Wind thread: Advance thread from S1 along G1 toward W1'],
+        [stepTension, '3. Control tension: Keep gauge in OPTIMAL (35%–78%) band'],
+        [stepConnect, '4. Connect winding point: Click W1 or press Space (45%+ opens BR-1)'],
+      ];
+      rows.forEach(([done, label], i) => {
+        ctx.fillStyle = done ? '#5eead4' : '#cfe8f7';
+        ctx.fillText(`${done ? '✓' : '○'} ${label}`, 172, 427 + i * 16);
+      });
       ctx.restore();
     }
     if (match.matched) {
