@@ -38,6 +38,10 @@ export function createPrograms() {
         { id: 'BR-1', x: 425, y: 145, w: 110, h: 12, color: 'cyan', threshold: 60 },
         { id: 'BR-2', x: 425, y: 470, w: 110, h: 12, color: 'amber', threshold: 65 },
       ],
+      seamPattern: [
+        { spoolId: 'S1', dir: 'CW' },
+        { spoolId: 'S2', dir: 'CW' },
+      ],
     },
     {
       id: 'PRG-02',
@@ -67,6 +71,10 @@ export function createPrograms() {
       barriers: [
         { id: 'BR-1', x: 350, y: 155, w: 96, h: 12, color: 'cyan', threshold: 70 },
         { id: 'BR-2', x: 514, y: 468, w: 96, h: 12, color: 'violet', threshold: 60 },
+      ],
+      seamPattern: [
+        { spoolId: 'S2', dir: 'CCW' },
+        { spoolId: 'S1', dir: 'CW' },
       ],
     },
     {
@@ -102,6 +110,11 @@ export function createPrograms() {
         { id: 'BR-2', x: 535, y: 145, w: 80, h: 12, color: 'amber', threshold: 65 },
         { id: 'BR-3', x: 430, y: 485, w: 100, h: 12, color: 'violet', threshold: 75 },
       ],
+      seamPattern: [
+        { spoolId: 'S1', dir: 'CW' },
+        { spoolId: 'S3', dir: 'CCW' },
+        { spoolId: 'S2', dir: 'CW' },
+      ],
     },
   ];
 }
@@ -115,6 +128,8 @@ export class BobbinArraySystem {
     this.draggingSpoolIndex = -1;
     this.lastDragAngle = 0;
     this.windPulses = [];
+    this.seamStep = 0;
+    this.seamWarning = '';
   }
 
   get activeProgram() {
@@ -130,6 +145,8 @@ export class BobbinArraySystem {
     if (index < 0 || index >= this.programs.length) return;
     this.activeIndex = index;
     this.selectedSpoolIndex = 0;
+    this.seamStep = 0;
+    this.seamWarning = '';
   }
 
   selectSpool(index) {
@@ -173,12 +190,27 @@ export class BobbinArraySystem {
     const fresh = createPrograms();
     this.programs[this.activeIndex] = fresh[this.activeIndex];
     this.selectedSpoolIndex = 0;
+    this.seamStep = 0;
+    this.seamWarning = '';
   }
 
   rotateSelected(delta) {
     const s = this.selectedSpool;
     s.angle = (s.angle || 0) + delta * 0.12;
     this.adjustSelected(delta);
+    this._recordSeamStep(s.id, delta >= 0 ? 'CW' : 'CCW');
+  }
+
+  _recordSeamStep(spoolId, dir) {
+    const pattern = this.activeProgram.seamPattern || [];
+    if (this.seamStep >= pattern.length) return;
+    const expected = pattern[this.seamStep];
+    if (expected.spoolId === spoolId && expected.dir === dir) {
+      this.seamStep += 1;
+      this.seamWarning = '';
+    } else {
+      this.seamWarning = `Expected ${expected.spoolId} ${expected.dir}`;
+    }
   }
 
   windSelectedPoint() {

@@ -77,6 +77,8 @@ export class Game {
       capacityValue: document.getElementById('capacityValue'),
       capacityFill: document.getElementById('capacityFill'),
       barrierList: document.getElementById('barrierList'),
+      seamPatternList: document.getElementById('seamPatternList'),
+      seamStatus: document.getElementById('seamStatus'),
     };
 
     ui.programButtons.innerHTML = '';
@@ -169,6 +171,25 @@ export class Game {
       li.className = 'barrier-item';
       li.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${br.id}</span><span class="${cls}">${text}</span>`;
       ui.barrierList.appendChild(li);
+    }
+
+    const pattern = prog.seamPattern || [];
+    ui.seamPatternList.innerHTML = '';
+    pattern.forEach((step, idx) => {
+      const done = idx < this.arrays.seamStep;
+      const current = idx === this.arrays.seamStep;
+      const arrow = step.dir === 'CW' ? '↻ CW' : '↺ CCW';
+      const li = document.createElement('li');
+      li.className = 'barrier-item';
+      li.innerHTML = `<span>${idx + 1}. ${step.spoolId} ${arrow}</span><span class="${done ? 'status-open' : 'status-locked'}">${done ? 'DONE' : current ? 'NEXT' : 'WAIT'}</span>`;
+      ui.seamPatternList.appendChild(li);
+    });
+    if (this.arrays.seamStep >= pattern.length && pattern.length > 0) {
+      ui.seamStatus.innerHTML = '<span class="status-open">PATTERN COMPLETE</span>';
+    } else if (this.arrays.seamWarning) {
+      ui.seamStatus.innerHTML = `<span class="status-locked">${this.arrays.seamWarning}</span>`;
+    } else {
+      ui.seamStatus.textContent = 'Rotate spools in order (Q=CCW, E=CW)';
     }
   }
 
