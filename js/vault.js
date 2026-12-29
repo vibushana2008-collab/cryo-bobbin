@@ -56,6 +56,23 @@ export class FrozenVault {
       len: 8 + ((i * 19) % 22),
       w: 5 + ((i * 7) % 6),
     }));
+
+    // Brittle frost fractures across floor and walls
+    this.floorFractures = [
+      [{ x: 118, y: 125 }, { x: 155, y: 162 }, { x: 192, y: 170 }, { x: 220, y: 202 }],
+      [{ x: 155, y: 162 }, { x: 138, y: 204 }, { x: 112, y: 228 }],
+      [{ x: 760, y: 138 }, { x: 795, y: 176 }, { x: 836, y: 190 }, { x: 858, y: 235 }],
+      [{ x: 795, y: 176 }, { x: 774, y: 218 }],
+      [{ x: 124, y: 455 }, { x: 168, y: 482 }, { x: 214, y: 472 }, { x: 256, y: 505 }],
+      [{ x: 710, y: 478 }, { x: 758, y: 492 }, { x: 805, y: 468 }, { x: 846, y: 498 }],
+      [{ x: 432, y: 310 }, { x: 468, y: 332 }, { x: 512, y: 318 }, { x: 540, y: 348 }],
+    ];
+    this.wallFractures = [
+      [{ x: 18, y: 118 }, { x: 44, y: 134 }, { x: 56, y: 156 }],
+      [{ x: 942, y: 270 }, { x: 916, y: 288 }, { x: 904, y: 312 }],
+      [{ x: 288, y: 12 }, { x: 304, y: 40 }, { x: 320, y: 56 }],
+      [{ x: 660, y: 588 }, { x: 642, y: 562 }, { x: 626, y: 544 }],
+    ];
   }
 
   /**
@@ -78,6 +95,7 @@ export class FrozenVault {
   render(ctx) {
     this._drawFloor(ctx);
     this._drawIcyWalls(ctx);
+    this._drawFrostFractures(ctx);
     this._drawVaultDoor(ctx);
     this._drawFrozenPipes(ctx);
     this._drawMachines(ctx);
@@ -179,6 +197,39 @@ export class FrozenVault {
     ctx.fillStyle = 'rgba(190, 232, 255, 0.16)';
     ctx.fillRect(wt, wt + 34, 10, this.height - wt * 2 - 34);
     ctx.fillRect(this.width - wt - 10, wt + 34, 10, this.height - wt * 2 - 34);
+  }
+
+  _drawFrostFractures(ctx) {
+    const strokeCrack = (pts, alpha) => {
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Dark underside bevel
+      ctx.strokeStyle = `rgba(5, 15, 28, ${alpha * 0.7})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x + 1, pts[0].y + 1);
+      for (let i = 1; i < pts.length; i += 1) {
+        ctx.lineTo(pts[i].x + 1, pts[i].y + 1);
+      }
+      ctx.stroke();
+
+      // Crisp pale frost crack
+      ctx.strokeStyle = `rgba(215, 245, 255, ${alpha})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i += 1) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    for (const crack of this.floorFractures) strokeCrack(crack, 0.42);
+    for (const crack of this.wallFractures) strokeCrack(crack, 0.58);
   }
 
   _drawVaultDoor(ctx) {

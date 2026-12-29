@@ -416,6 +416,25 @@ export class BobbinArraySystem {
       ctx.stroke();
       ctx.restore();
 
+      // Brittle frost fractures along the selected spool's winding path
+      if (spool === this.selectedSpool) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(215, 246, 255, 0.55)';
+        ctx.lineWidth = 1.1;
+        for (const seg of path.segments) {
+          const midX = (seg.a.x + seg.b.x) * 0.5;
+          const midY = (seg.a.y + seg.b.y) * 0.5;
+          const nx = -(seg.b.y - seg.a.y) / (seg.len || 1);
+          const ny = (seg.b.x - seg.a.x) / (seg.len || 1);
+          ctx.beginPath();
+          ctx.moveTo(midX - nx * 4, midY - ny * 4);
+          ctx.lineTo(midX + nx * 12, midY + ny * 12);
+          ctx.lineTo(midX + nx * 20 - ny * 6, midY + ny * 20 + nx * 6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       // Active wound thread advancing along the path based on spool rotation/capacity
       const progress = Math.max(0, Math.min(1, spool.used / spool.capacity));
       const activeDist = path.totalLength * progress;
