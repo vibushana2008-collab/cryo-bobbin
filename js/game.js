@@ -169,7 +169,7 @@ export class Game {
       const cls = status === 'OPEN' ? 'status-open' : 'status-locked';
       const li = document.createElement('li');
       li.className = 'barrier-item';
-      li.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${br.id}</span><span class="${cls}">${text}</span>`;
+      li.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${br.id} <small style="color:#82a7c4">${palette.rule}</small></span><span class="${cls}">${text}</span>`;
       ui.barrierList.appendChild(li);
     }
 

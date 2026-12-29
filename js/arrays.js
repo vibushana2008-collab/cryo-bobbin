@@ -4,9 +4,9 @@
  */
 
 export const BARRIER_COLORS = {
-  cyan: { name: 'Cryo Cyan', hex: '#4fc3f7', glow: 'rgba(79, 195, 247, 0.45)' },
-  amber: { name: 'Thermal Amber', hex: '#f6ad55', glow: 'rgba(246, 173, 85, 0.45)' },
-  violet: { name: 'Ion Violet', hex: '#b794f4', glow: 'rgba(183, 148, 244, 0.45)' },
+  cyan: { name: 'Cryo Cyan', hex: '#4fc3f7', glow: 'rgba(79, 195, 247, 0.45)', rule: 'Optimal 35–78%' },
+  amber: { name: 'Thermal Amber', hex: '#f6ad55', glow: 'rgba(246, 173, 85, 0.45)', rule: 'Steady 50–78%' },
+  red: { name: 'Lockdown Red', hex: '#f87171', glow: 'rgba(248, 113, 113, 0.45)', rule: 'Pattern + 35–78%' },
 };
 
 export function createPrograms() {
@@ -48,7 +48,7 @@ export function createPrograms() {
       name: 'CROSS MANIFOLD',
       spools: [
         { id: 'S1', x: 250, y: 242, color: 'cyan', capacity: 100, used: 45, target: 75, speed: 1.8, tension: 0.54 },
-        { id: 'S2', x: 710, y: 422, color: 'violet', capacity: 100, used: 30, target: 65, speed: -1.6, tension: 0.39 },
+        { id: 'S2', x: 710, y: 422, color: 'red', capacity: 100, used: 30, target: 65, speed: -1.6, tension: 0.39 },
       ],
       guides: [
         { id: 'G1', x: 380, y: 310 },
@@ -58,19 +58,19 @@ export function createPrograms() {
       ],
       windPoints: [
         { id: 'W1', x: 580, y: 205, color: 'cyan' },
-        { id: 'W2', x: 380, y: 425, color: 'violet' },
+        { id: 'W2', x: 380, y: 425, color: 'red' },
       ],
       links: [
         { from: 'S1', to: 'G1', color: 'cyan' },
         { from: 'G1', to: 'G3', color: 'cyan' },
         { from: 'G3', to: 'W1', color: 'cyan' },
-        { from: 'S2', to: 'G2', color: 'violet' },
-        { from: 'G2', to: 'G4', color: 'violet' },
-        { from: 'G4', to: 'W2', color: 'violet' },
+        { from: 'S2', to: 'G2', color: 'red' },
+        { from: 'G2', to: 'G4', color: 'red' },
+        { from: 'G4', to: 'W2', color: 'red' },
       ],
       barriers: [
         { id: 'BR-1', x: 350, y: 155, w: 96, h: 12, color: 'cyan', threshold: 70 },
-        { id: 'BR-2', x: 514, y: 468, w: 96, h: 12, color: 'violet', threshold: 60 },
+        { id: 'BR-2', x: 514, y: 468, w: 96, h: 12, color: 'red', threshold: 60 },
       ],
       seamPattern: [
         { spoolId: 'S2', dir: 'CCW' },
@@ -83,7 +83,7 @@ export function createPrograms() {
       spools: [
         { id: 'S1', x: 250, y: 242, color: 'cyan', capacity: 100, used: 25, target: 60, speed: 1.4, tension: 0.34 },
         { id: 'S2', x: 710, y: 242, color: 'amber', capacity: 100, used: 40, target: 70, speed: -1.3, tension: 0.50 },
-        { id: 'S3', x: 250, y: 422, color: 'violet', capacity: 100, used: 60, target: 80, speed: 2.0, tension: 0.72 },
+        { id: 'S3', x: 250, y: 422, color: 'red', capacity: 100, used: 60, target: 80, speed: 2.0, tension: 0.72 },
       ],
       guides: [
         { id: 'G1', x: 390, y: 220 },
@@ -94,7 +94,7 @@ export function createPrograms() {
       windPoints: [
         { id: 'W1', x: 480, y: 175, color: 'cyan' },
         { id: 'W2', x: 640, y: 385, color: 'amber' },
-        { id: 'W3', x: 480, y: 455, color: 'violet' },
+        { id: 'W3', x: 480, y: 455, color: 'red' },
       ],
       links: [
         { from: 'S1', to: 'G1', color: 'cyan' },
@@ -102,13 +102,13 @@ export function createPrograms() {
         { from: 'S2', to: 'G2', color: 'amber' },
         { from: 'G2', to: 'G4', color: 'amber' },
         { from: 'G4', to: 'W2', color: 'amber' },
-        { from: 'S3', to: 'G3', color: 'violet' },
-        { from: 'G3', to: 'W3', color: 'violet' },
+        { from: 'S3', to: 'G3', color: 'red' },
+        { from: 'G3', to: 'W3', color: 'red' },
       ],
       barriers: [
         { id: 'BR-1', x: 345, y: 145, w: 80, h: 12, color: 'cyan', threshold: 55 },
         { id: 'BR-2', x: 535, y: 145, w: 80, h: 12, color: 'amber', threshold: 65 },
-        { id: 'BR-3', x: 430, y: 485, w: 100, h: 12, color: 'violet', threshold: 75 },
+        { id: 'BR-3', x: 430, y: 485, w: 100, h: 12, color: 'red', threshold: 75 },
       ],
       seamPattern: [
         { spoolId: 'S1', dir: 'CW' },
@@ -298,10 +298,7 @@ export class BobbinArraySystem {
   }
 
   isBarrierSynced(barrier) {
-    const p = this.activeProgram;
-    const spool = p.spools.find((s) => s.color === barrier.color);
-    if (!spool || spool.used < barrier.threshold) return false;
-    return this.getTensionStatus(spool) === 'OPTIMAL';
+    return this.getBarrierStatus(barrier) === 'OPEN';
   }
 
   getBarrierStatus(barrier) {
@@ -310,6 +307,16 @@ export class BobbinArraySystem {
     if (!spool || spool.used < barrier.threshold) return 'LOCKED';
     const tStatus = this.getTensionStatus(spool);
     if (tStatus !== 'OPTIMAL') return 'BAD_SEAM';
+
+    // Amber requires steady elevated tension (50–78%)
+    if (barrier.color === 'amber' && spool.tension < 0.5) return 'BAD_SEAM';
+
+    // Red requires its matching spool step in the seam pattern to be completed
+    if (barrier.color === 'red') {
+      const pattern = p.seamPattern || [];
+      const reqIdx = pattern.findIndex((step) => step.spoolId === spool.id);
+      if (reqIdx !== -1 && this.seamStep <= reqIdx) return 'LOCKED';
+    }
     return 'OPEN';
   }
 
@@ -457,6 +464,42 @@ export class BobbinArraySystem {
       ctx.roundRect(br.x, br.y, br.w, br.h, 4);
       ctx.fill();
       ctx.stroke();
+
+      // Distinct visual appearance per barrier color
+      if (!isOpen) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(br.x, br.y, br.w, br.h, 4);
+        ctx.clip();
+        if (br.color === 'amber') {
+          // Diagonal hazard stripes for Amber barriers
+          ctx.strokeStyle = 'rgba(255, 235, 190, 0.55)';
+          ctx.lineWidth = 3;
+          for (let sx = br.x - 16; sx < br.x + br.w + 16; sx += 14) {
+            ctx.beginPath();
+            ctx.moveTo(sx, br.y + br.h);
+            ctx.lineTo(sx + 10, br.y);
+            ctx.stroke();
+          }
+        } else if (br.color === 'red') {
+          // Cross-hatched lockdown grate for Red barriers
+          ctx.strokeStyle = 'rgba(255, 200, 200, 0.55)';
+          ctx.lineWidth = 1.5;
+          for (let sx = br.x - 12; sx < br.x + br.w + 12; sx += 10) {
+            ctx.beginPath();
+            ctx.moveTo(sx, br.y + br.h);
+            ctx.lineTo(sx + 10, br.y);
+            ctx.moveTo(sx, br.y);
+            ctx.lineTo(sx + 10, br.y + br.h);
+            ctx.stroke();
+          }
+        } else {
+          // Smooth icy shimmer line for Cyan barriers
+          ctx.fillStyle = 'rgba(225, 248, 255, 0.45)';
+          ctx.fillRect(br.x, br.y + 2, br.w, 2.5);
+        }
+        ctx.restore();
+      }
 
       ctx.fillStyle = isBadSeam ? '#fecaca' : '#e6f4ff';
       ctx.font = 'bold 9px ui-monospace, SFMono-Regular, Menlo, monospace';
