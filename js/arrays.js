@@ -255,36 +255,110 @@ export class BobbinArraySystem {
     );
   }
 
+  _getSpoolPath(spool) {
+    const p = this.activeProgram;
+    const points = [{ x: spool.x, y: spool.y, id: spool.id }];
+    let currentId = spool.id;
+    const visited = new Set([currentId]);
+
+    while (true) {
+      const nextLink = p.links.find(
+        (l) => l.from === currentId && l.color === spool.color && !visited.has(l.to)
+      );
+      if (!nextLink) break;
+      const node = this._findNode(nextLink.to);
+      if (!node) break;
+      visited.add(node.id);
+      points.push({ x: node.x, y: node.y, id: node.id });
+      currentId = node.id;
+    }
+
+    let totalLength = 0;
+    const segments = [];
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const a = points[i];
+      const b = points[i + 1];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      segments.push({ a, b, len, start: totalLength, end: totalLength + len });
+      totalLength += len;
+    }
+    return { points, segments, totalLength };
+  }
+
   render(ctx) {
     const p = this.activeProgram;
+    const energizedNodes = new Set();
 
-    // 1. Connecting thread mechanisms
-    for (const link of p.links) {
-      const a = this._findNode(link.from);
-      const b = this._findNode(link.to);
-      if (!a || !b) continue;
+    // 1. Predefined winding guide tracks & progressive wound thread
+    for (const spool of p.spools) {
+      const palette = BARRIER_COLORS[spool.color] || BARRIER_COLORS.cyan;
+      const path = this._getSpoolPath(spool);
+      if (path.points.length < 2) continue;
 
-      const palette = BARRIER_COLORS[link.color] || BARRIER_COLORS.cyan;
-      const spool = p.spools.find((s) => s.color === link.color);
-      const tension = spool ? spool.tension : 0.5;
-
+      // Dim predefined guide track
       ctx.save();
-      ctx.strokeStyle = palette.glow;
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(190, 225, 248, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 6]);
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-
-      ctx.strokeStyle = palette.hex;
-      ctx.lineWidth = 1.5 + tension * 1.8;
-      ctx.setLineDash([8, 6]);
-      ctx.lineDashOffset = -this.time * (22 + tension * 48);
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      ctx.moveTo(path.points[0].x, path.points[0].y);
+      for (let i = 1; i < path.points.length; i += 1) {
+        ctx.lineTo(path.points[i].x, path.points[i].y);
+      }
       ctx.stroke();
       ctx.restore();
+
+      // Active wound thread advancing along the path based on spool rotation/capacity
+      const progress = Math.max(0, Math.min(1, spool.used / spool.capacity));
+      const activeDist = path.totalLength * progress;
+      let tipX = path.points[0].x;
+      let tipY = path.points[0].y;
+      energizedNodes.add(spool.id);
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const seg of path.segments) {
+        if (activeDist <= seg.start) break;
+        const t = Math.min(1, (activeDist - seg.start) / (seg.len || 1));
+        const ex = seg.a.x + (seg.b.x - seg.a.x) * t;
+        const ey = seg.a.y + (seg.b.y - seg.a.y) * t;
+        tipX = ex;
+        tipY = ey;
+        if (t >= 1) energizedNodes.add(seg.b.id);
+
+        // Glow stroke
+        ctx.strokeStyle = palette.glow;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(seg.a.x, seg.a.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Core animated thread
+        ctx.strokeStyle = palette.hex;
+        ctx.lineWidth = 1.8 + spool.tension * 1.8;
+        ctx.setLineDash([9, 5]);
+        ctx.lineDashOffset = -this.time * (20 + spool.tension * 44);
+        ctx.beginPath();
+        ctx.moveTo(seg.a.x, seg.a.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+
+      // Glowing thread tip bead
+      if (progress > 0 && progress < 1) {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = palette.hex;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     // 2. Color-coded barriers
@@ -314,18 +388,19 @@ export class BobbinArraySystem {
 
     // 3. Thread guides (pulleys)
     for (const g of p.guides) {
+      const lit = energizedNodes.has(g.id);
       ctx.save();
-      ctx.fillStyle = '#1b2b3b';
-      ctx.strokeStyle = '#9cc9e8';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = lit ? '#22415c' : '#1b2b3b';
+      ctx.strokeStyle = lit ? '#7cd4ff' : '#9cc9e8';
+      ctx.lineWidth = lit ? 2.6 : 2;
       ctx.beginPath();
       ctx.arc(g.x, g.y, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#d7f0ff';
+      ctx.fillStyle = lit ? '#ffffff' : '#d7f0ff';
       ctx.beginPath();
-      ctx.arc(g.x, g.y, 3, 0, Math.PI * 2);
+      ctx.arc(g.x, g.y, lit ? 4 : 3, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = 'rgba(200, 230, 250, 0.75)';
