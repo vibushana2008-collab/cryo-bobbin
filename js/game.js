@@ -184,12 +184,13 @@ export class Game {
       li.innerHTML = `<span>${idx + 1}. ${step.spoolId} ${arrow}</span><span class="${done ? 'status-open' : 'status-locked'}">${done ? 'DONE' : current ? 'NEXT' : 'WAIT'}</span>`;
       ui.seamPatternList.appendChild(li);
     });
-    if (this.arrays.seamStep >= pattern.length && pattern.length > 0) {
-      ui.seamStatus.innerHTML = '<span class="status-open">PATTERN COMPLETE</span>';
+    const match = this.arrays.checkPatternMatch();
+    if (match.matched) {
+      ui.seamStatus.innerHTML = `<span class="status-open">✓ ${match.details}</span>`;
     } else if (this.arrays.seamWarning) {
       ui.seamStatus.innerHTML = `<span class="status-locked">${this.arrays.seamWarning}</span>`;
     } else {
-      ui.seamStatus.textContent = 'Rotate spools in order (Q=CCW, E=CW)';
+      ui.seamStatus.textContent = match.details;
     }
   }
 

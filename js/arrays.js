@@ -201,6 +201,21 @@ export class BobbinArraySystem {
     this._recordSeamStep(s.id, delta >= 0 ? 'CW' : 'CCW');
   }
 
+  checkPatternMatch() {
+    const p = this.activeProgram;
+    const pattern = p.seamPattern || [];
+    const sequenceOk = this.seamStep >= pattern.length && pattern.length > 0;
+    const barriersOk = p.barriers.every((br) => this.isBarrierSynced(br));
+    const matched = sequenceOk && barriersOk;
+
+    let details = 'INCOMPLETE';
+    if (matched) details = 'SEAM VERIFIED — MATCHED';
+    else if (sequenceOk && !barriersOk) details = 'SEQUENCE OK — SYNC BARRIERS';
+    else if (!sequenceOk && barriersOk) details = 'BARRIERS OPEN — FINISH SEQUENCE';
+
+    return { matched, sequenceOk, barriersOk, details };
+  }
+
   _recordSeamStep(spoolId, dir) {
     const pattern = this.activeProgram.seamPattern || [];
     if (this.seamStep >= pattern.length) return;
@@ -575,5 +590,24 @@ export class BobbinArraySystem {
       ctx.fillText(remaining === 0 ? `${s.id} EMPTY` : `${s.id} ${remaining} LEFT`, s.x, s.y + 42);
       ctx.restore();
     });
+
+    // 6. Pattern match verification banner on canvas
+    const match = this.checkPatternMatch();
+    if (match.matched) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(13, 35, 38, 0.86)';
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(300, 98, 360, 34, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#5eead4';
+      ctx.font = 'bold 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`✓ ${p.id} ${match.details}`, 480, 120);
+      ctx.restore();
+    }
   }
 }
