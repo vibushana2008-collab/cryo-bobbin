@@ -144,9 +144,9 @@ export function createPrograms() {
       id: 'PRG-04',
       name: 'DEEP CRYO VAULT',
       spools: [
-        { id: 'S1', x: 220, y: 215, color: 'cyan', capacity: 100, used: 20, target: 65, speed: 1.7, tension: 0.30 },
-        { id: 'S2', x: 740, y: 215, color: 'amber', capacity: 100, used: 35, target: 70, speed: -1.5, tension: 0.48 },
-        { id: 'S3', x: 480, y: 455, color: 'red', capacity: 100, used: 30, target: 75, speed: 2.1, tension: 0.42 },
+        { id: 'S1', x: 220, y: 215, color: 'cyan', capacity: 88, used: 20, target: 65, speed: 1.7, tension: 0.30 },
+        { id: 'S2', x: 740, y: 215, color: 'amber', capacity: 88, used: 35, target: 70, speed: -1.5, tension: 0.48 },
+        { id: 'S3', x: 480, y: 455, color: 'red', capacity: 88, used: 30, target: 75, speed: 2.1, tension: 0.42 },
       ],
       guides: [
         { id: 'G1', x: 350, y: 215 },
