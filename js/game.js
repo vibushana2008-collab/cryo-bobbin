@@ -124,7 +124,8 @@ export class Game {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'spool-btn' + (idx === this.arrays.selectedSpoolIndex ? ' active' : '');
-      btn.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${s.id}</span><span>${Math.round(s.used)}%</span>`;
+      const rem = Math.round(this.arrays.getRemaining(s));
+      btn.innerHTML = `<span><span class="swatch" style="background:${palette.hex}"></span>${s.id}</span><span>${rem} left</span>`;
       btn.addEventListener('click', () => {
         this.arrays.selectSpool(idx);
         this._syncUI();
@@ -145,10 +146,13 @@ export class Game {
           ? '#f87171'
           : '#f6ad55';
 
+    const remaining = Math.round(this.arrays.getRemaining(spool));
     ui.spoolSelectedLabel.textContent = `${spool.id} (${spool.color.toUpperCase()})`;
-    ui.capacityValue.textContent = `${Math.round(spool.used)} / ${spool.capacity}`;
-    ui.capacityFill.style.width = `${(spool.used / spool.capacity) * 100}%`;
-    ui.capacityFill.style.background = (BARRIER_COLORS[spool.color] || BARRIER_COLORS.cyan).hex;
+    ui.capacityValue.textContent =
+      remaining === 0 ? `EMPTY (0 / ${spool.capacity})` : `${remaining} / ${spool.capacity} LEFT`;
+    ui.capacityFill.style.width = `${(remaining / spool.capacity) * 100}%`;
+    ui.capacityFill.style.background =
+      remaining === 0 ? '#f87171' : (BARRIER_COLORS[spool.color] || BARRIER_COLORS.cyan).hex;
 
     ui.barrierList.innerHTML = '';
     for (const br of prog.barriers) {

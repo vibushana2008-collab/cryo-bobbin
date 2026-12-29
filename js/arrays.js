@@ -154,8 +154,14 @@ export class BobbinArraySystem {
     return 'OPTIMAL';
   }
 
+  getRemaining(spool) {
+    return Math.max(0, spool.capacity - spool.used);
+  }
+
   adjustSelected(delta) {
     const s = this.selectedSpool;
+    // Block further winding if the spool has no remaining thread
+    if (delta > 0 && this.getRemaining(s) <= 0) return;
     s.used = Math.max(0, Math.min(s.capacity, s.used + delta));
     const targetTension = s.used / s.capacity;
     // Slight dynamic surge when winding quickly so players manage tension
@@ -490,6 +496,9 @@ export class BobbinArraySystem {
       const angle = (s.angle || 0) + this.time * s.speed * 0.35;
       const ratio = s.used / s.capacity;
 
+      const remaining = Math.round(this.getRemaining(s));
+      const remRatio = remaining / s.capacity;
+
       ctx.save();
 
       if (isSelected) {
@@ -500,11 +509,11 @@ export class BobbinArraySystem {
         ctx.stroke();
       }
 
-      // Capacity arc
-      ctx.strokeStyle = palette.hex;
+      // Remaining thread capacity arc (decreases as thread is wound)
+      ctx.strokeStyle = remaining === 0 ? '#f87171' : palette.hex;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, 26, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
+      ctx.arc(s.x, s.y, 26, -Math.PI / 2, -Math.PI / 2 + remRatio * Math.PI * 2);
       ctx.stroke();
 
       // Rotating spool hub
@@ -528,10 +537,10 @@ export class BobbinArraySystem {
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = remaining === 0 ? '#fca5a5' : '#ffffff';
       ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(`${s.id} ${Math.round(s.used)}%`, s.x, s.y + 42);
+      ctx.fillText(remaining === 0 ? `${s.id} EMPTY` : `${s.id} ${remaining} LEFT`, s.x, s.y + 42);
       ctx.restore();
     });
   }
