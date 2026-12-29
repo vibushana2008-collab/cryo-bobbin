@@ -1,4 +1,5 @@
 import { InputHandler } from './input.js';
+import { FrozenVault } from './vault.js';
 
 export const GAME_CONFIG = {
   width: 960,
@@ -17,6 +18,7 @@ export class Game {
     this.height = GAME_CONFIG.height;
 
     this.input = new InputHandler(canvas, this.width, this.height);
+    this.vault = new FrozenVault(this.width, this.height);
 
     this.rafId = null;
     this.lastTime = 0;
@@ -100,8 +102,10 @@ export class Game {
       player.y += (dy / length) * player.speed * dt;
     }
 
-    player.x = Math.max(player.radius, Math.min(this.width - player.radius, player.x));
-    player.y = Math.max(player.radius, Math.min(this.height - player.radius, player.y));
+    this.vault.update(dt);
+
+    player.x = Math.max(this.vault.bounds.left + player.radius, Math.min(this.vault.bounds.right - player.radius, player.x));
+    player.y = Math.max(this.vault.bounds.top + player.radius, Math.min(this.vault.bounds.bottom - player.radius, player.y));
 
     if (this.input.wasMousePressed(0)) {
       this.state.clicks.push({
@@ -128,24 +132,8 @@ export class Game {
   render() {
     const { ctx } = this;
 
-    // Clear background
-    ctx.fillStyle = '#161b22';
-    ctx.fillRect(0, 0, this.width, this.height);
-
-    // Subtle grid
-    ctx.strokeStyle = 'rgba(240, 246, 252, 0.05)';
-    ctx.lineWidth = 1;
-    const gridSize = 40;
-    ctx.beginPath();
-    for (let x = gridSize; x < this.width; x += gridSize) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
-    }
-    for (let y = gridSize; y < this.height; y += gridSize) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.width, y);
-    }
-    ctx.stroke();
+    // Render frozen storage vault environment
+    this.vault.render(ctx);
 
     // Mouse click ripples
     for (const click of this.state.clicks) {
