@@ -185,6 +185,9 @@ export class Game {
       ui.seamPatternList.appendChild(li);
     });
     const match = this.arrays.checkPatternMatch();
+    const phase = this.arrays.getActivePhase().toUpperCase();
+    const timeLeft = this.arrays.getPhaseTimeLeft().toFixed(1);
+    ui.programBadge.textContent = `${prog.id} • ${phase} ${timeLeft}s`;
     if (match.matched) {
       ui.seamStatus.innerHTML = `<span class="status-open">✓ ${match.details}</span>`;
     } else if (this.arrays.seamWarning) {
@@ -246,6 +249,9 @@ export class Game {
 
     this.vault.update(dt);
     this.arrays.update(dt);
+    const phase = this.arrays.getActivePhase().toUpperCase();
+    const timeLeft = this.arrays.getPhaseTimeLeft().toFixed(1);
+    this.ui.programBadge.textContent = `${this.arrays.activeProgram.id} • ${phase} ${timeLeft}s`;
 
     // Direct bobbin selection with 1 / 2 / 3
     if (this.input.wasKeyPressed('Digit1')) { this.arrays.selectSpool(0); this._syncUI(); }

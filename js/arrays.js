@@ -130,6 +130,20 @@ export class BobbinArraySystem {
     this.windPulses = [];
     this.seamStep = 0;
     this.seamWarning = '';
+
+    // Dynamic barrier phase cycle (cyan -> amber -> red)
+    this.phaseOrder = ['cyan', 'amber', 'red'];
+    this.phaseDuration = 4.0;
+    this.phaseTimer = 0;
+    this.phaseIndex = 0;
+  }
+
+  getActivePhase() {
+    return this.phaseOrder[this.phaseIndex];
+  }
+
+  getPhaseTimeLeft() {
+    return Math.max(0, this.phaseDuration - this.phaseTimer);
   }
 
   get activeProgram() {
@@ -196,6 +210,11 @@ export class BobbinArraySystem {
 
   rotateSelected(delta) {
     const s = this.selectedSpool;
+    const activePhase = this.getActivePhase();
+    if (s.color !== activePhase) {
+      this.seamWarning = `Wait for ${activePhase.toUpperCase()} phase (${s.color.toUpperCase()} locked)`;
+      return;
+    }
     s.angle = (s.angle || 0) + delta * 0.12;
     this.adjustSelected(delta);
     this._recordSeamStep(s.id, delta >= 0 ? 'CW' : 'CCW');
@@ -322,6 +341,11 @@ export class BobbinArraySystem {
 
   update(dt) {
     this.time += dt;
+    this.phaseTimer += dt;
+    if (this.phaseTimer >= this.phaseDuration) {
+      this.phaseTimer -= this.phaseDuration;
+      this.phaseIndex = (this.phaseIndex + 1) % this.phaseOrder.length;
+    }
     for (let i = this.windPulses.length - 1; i >= 0; i -= 1) {
       this.windPulses[i].life -= dt;
       if (this.windPulses[i].life <= 0) {
@@ -445,14 +469,17 @@ export class BobbinArraySystem {
       }
     }
 
-    // 2. Color-coded barriers
+    // 2. Color-coded barriers (pulsing when matching active phase)
+    const activePhase = this.getActivePhase();
     for (const br of p.barriers) {
       const palette = BARRIER_COLORS[br.color] || BARRIER_COLORS.cyan;
       const status = this.getBarrierStatus(br);
       const isOpen = status === 'OPEN';
       const isBadSeam = status === 'BAD_SEAM';
+      const isPhaseActive = br.color === activePhase;
 
       ctx.save();
+      ctx.globalAlpha = isOpen || isPhaseActive ? 1 : 0.45;
       ctx.fillStyle = isOpen
         ? 'rgba(94, 234, 212, 0.28)'
         : isBadSeam
