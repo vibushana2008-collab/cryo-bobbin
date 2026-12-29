@@ -249,6 +249,9 @@ export class Game {
 
     this.vault.update(dt);
     this.arrays.update(dt);
+    if (this.arrays.checkCollisions(this.vault.floorFractures)) {
+      this._syncUI();
+    }
     const phase = this.arrays.getActivePhase().toUpperCase();
     const timeLeft = this.arrays.getPhaseTimeLeft().toFixed(1);
     this.ui.programBadge.textContent = `${this.arrays.activeProgram.id} • ${phase} ${timeLeft}s`;

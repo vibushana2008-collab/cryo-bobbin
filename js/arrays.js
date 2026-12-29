@@ -136,6 +136,11 @@ export class BobbinArraySystem {
     this.phaseDuration = 4.0;
     this.phaseTimer = 0;
     this.phaseIndex = 0;
+
+    // Collision penalty tracking
+    this.penalties = 0;
+    this.collisionCooldown = 0;
+    this.collisionFlashes = [];
   }
 
   getActivePhase() {
@@ -206,6 +211,68 @@ export class BobbinArraySystem {
     this.selectedSpoolIndex = 0;
     this.seamStep = 0;
     this.seamWarning = '';
+    this.penalties = 0;
+    this.collisionCooldown = 0;
+    this.collisionFlashes = [];
+  }
+
+  _distToSegment(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  checkCollisions(fractures) {
+    if (this.collisionCooldown > 0) return false;
+    const p = this.activeProgram;
+
+    for (const spool of p.spools) {
+      const progress = Math.max(0, Math.min(1, spool.used / spool.capacity));
+      if (progress <= 0.02 || progress >= 0.99) continue;
+
+      const path = this._getSpoolPath(spool);
+      const activeDist = path.totalLength * progress;
+      let tipX = path.points[0].x;
+      let tipY = path.points[0].y;
+      for (const seg of path.segments) {
+        if (activeDist <= seg.start) break;
+        const t = Math.min(1, (activeDist - seg.start) / (seg.len || 1));
+        tipX = seg.a.x + (seg.b.x - seg.a.x) * t;
+        tipY = seg.a.y + (seg.b.y - seg.a.y) * t;
+      }
+
+      // 1. Check collision with other bobbin mechanisms (spools)
+      for (const other of p.spools) {
+        if (other.id === spool.id) continue;
+        if (Math.hypot(tipX - other.x, tipY - other.y) <= 24) {
+          this._applyPenalty(spool, tipX, tipY, `SPOOL SNAG (${other.id})! -6 THREAD`);
+          return true;
+        }
+      }
+
+      // 2. Check collision with dangerous frost fractures
+      for (const crack of fractures) {
+        for (let i = 0; i < crack.length - 1; i += 1) {
+          const d = this._distToSegment(tipX, tipY, crack[i].x, crack[i].y, crack[i + 1].x, crack[i + 1].y);
+          if (d <= 14) {
+            this._applyPenalty(spool, tipX, tipY, 'FRACTURE HIT! -6 THREAD');
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  _applyPenalty(spool, x, y, message) {
+    spool.used = Math.max(0, spool.used - 6);
+    spool.tension = Math.max(0.05, Math.min(0.99, spool.used / spool.capacity));
+    this.penalties += 1;
+    this.collisionCooldown = 1.2;
+    this.seamWarning = `${message} (Penalties: ${this.penalties})`;
+    this.collisionFlashes.push({ x, y, life: 0.55 });
   }
 
   rotateSelected(delta) {
@@ -342,6 +409,9 @@ export class BobbinArraySystem {
   update(dt) {
     this.time += dt;
     this.phaseTimer += dt;
+    if (this.collisionCooldown > 0) {
+      this.collisionCooldown = Math.max(0, this.collisionCooldown - dt);
+    }
     if (this.phaseTimer >= this.phaseDuration) {
       this.phaseTimer -= this.phaseDuration;
       this.phaseIndex = (this.phaseIndex + 1) % this.phaseOrder.length;
@@ -350,6 +420,12 @@ export class BobbinArraySystem {
       this.windPulses[i].life -= dt;
       if (this.windPulses[i].life <= 0) {
         this.windPulses.splice(i, 1);
+      }
+    }
+    for (let i = this.collisionFlashes.length - 1; i >= 0; i -= 1) {
+      this.collisionFlashes[i].life -= dt;
+      if (this.collisionFlashes[i].life <= 0) {
+        this.collisionFlashes.splice(i, 1);
       }
     }
   }
@@ -621,6 +697,19 @@ export class BobbinArraySystem {
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(pulse.x, pulse.y, 12 + t * 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4c. Collision penalty flash rings
+    for (const flash of this.collisionFlashes) {
+      const t = 1 - flash.life / 0.55;
+      ctx.save();
+      ctx.strokeStyle = '#f87171';
+      ctx.globalAlpha = 1 - t;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(flash.x, flash.y, 8 + t * 28, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
