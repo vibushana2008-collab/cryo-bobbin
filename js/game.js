@@ -23,6 +23,12 @@ export class Game {
     this.arrays = new BobbinArraySystem();
     this.ui = this._bindUI();
 
+    this.canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.arrays.rotateSelected(e.deltaY < 0 ? 5 : -5);
+      this._syncUI();
+    }, { passive: false });
+
     this.rafId = null;
     this.lastTime = 0;
     this.fps = 0;
@@ -200,24 +206,49 @@ export class Game {
     this.vault.update(dt);
     this.arrays.update(dt);
 
-    if (this.input.wasKeyPressed('KeyE')) {
-      this.arrays.adjustSelected(8);
+    // Direct bobbin selection with 1 / 2 / 3
+    if (this.input.wasKeyPressed('Digit1')) { this.arrays.selectSpool(0); this._syncUI(); }
+    if (this.input.wasKeyPressed('Digit2')) { this.arrays.selectSpool(1); this._syncUI(); }
+    if (this.input.wasKeyPressed('Digit3')) { this.arrays.selectSpool(2); this._syncUI(); }
+
+    // Continuous bobbin rotation & winding with Q / E
+    if (this.input.isKeyDown('KeyE')) {
+      this.arrays.rotateSelected(42 * dt);
       this._syncUI();
     }
-    if (this.input.wasKeyPressed('KeyQ')) {
-      this.arrays.adjustSelected(-8);
+    if (this.input.isKeyDown('KeyQ')) {
+      this.arrays.rotateSelected(-42 * dt);
       this._syncUI();
     }
+
+    // Wind pulse on matching winding point with Space
+    if (this.input.wasKeyPressed('Space')) {
+      if (this.arrays.windSelectedPoint()) {
+        this._syncUI();
+      }
+    }
+
     if (this.input.wasKeyPressed('Tab')) {
       this.arrays.cycleSpool();
       this._syncUI();
+    }
+
+    // Mouse drag rotation on individual spools
+    if (this.input.isMouseDown(0)) {
+      if (this.arrays.updateDrag(this.input.mouse.x, this.input.mouse.y)) {
+        this._syncUI();
+      }
+    } else {
+      this.arrays.endDrag();
     }
 
     player.x = Math.max(this.vault.bounds.left + player.radius, Math.min(this.vault.bounds.right - player.radius, player.x));
     player.y = Math.max(this.vault.bounds.top + player.radius, Math.min(this.vault.bounds.bottom - player.radius, player.y));
 
     if (this.input.wasMousePressed(0)) {
-      if (this.arrays.handleClick(this.input.mouse.x, this.input.mouse.y)) {
+      if (this.arrays.startDrag(this.input.mouse.x, this.input.mouse.y)) {
+        this._syncUI();
+      } else if (this.arrays.handleClick(this.input.mouse.x, this.input.mouse.y)) {
         this._syncUI();
       }
       this.state.clicks.push({

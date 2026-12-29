@@ -112,6 +112,9 @@ export class BobbinArraySystem {
     this.activeIndex = 0;
     this.selectedSpoolIndex = 0;
     this.time = 0;
+    this.draggingSpoolIndex = -1;
+    this.lastDragAngle = 0;
+    this.windPulses = [];
   }
 
   get activeProgram() {
@@ -152,13 +155,76 @@ export class BobbinArraySystem {
     this.selectedSpoolIndex = 0;
   }
 
+  rotateSelected(delta) {
+    const s = this.selectedSpool;
+    s.angle = (s.angle || 0) + delta * 0.12;
+    this.adjustSelected(delta);
+  }
+
+  windSelectedPoint() {
+    const p = this.activeProgram;
+    const s = this.selectedSpool;
+    const wp = p.windPoints.find((w) => w.color === s.color);
+    if (!wp) return false;
+    this.adjustSelected(10);
+    s.angle = (s.angle || 0) + 1.1;
+    this.windPulses.push({ x: wp.x, y: wp.y, color: s.color, life: 0.45 });
+    return true;
+  }
+
+  startDrag(x, y) {
+    const p = this.activeProgram;
+    for (let i = 0; i < p.spools.length; i += 1) {
+      const s = p.spools[i];
+      if (Math.hypot(x - s.x, y - s.y) <= 34) {
+        this.selectedSpoolIndex = i;
+        this.draggingSpoolIndex = i;
+        this.lastDragAngle = Math.atan2(y - s.y, x - s.x);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  updateDrag(x, y) {
+    if (this.draggingSpoolIndex === -1) return false;
+    const s = this.activeProgram.spools[this.draggingSpoolIndex];
+    if (!s) return false;
+    const currentAngle = Math.atan2(y - s.y, x - s.x);
+    let delta = currentAngle - this.lastDragAngle;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    this.lastDragAngle = currentAngle;
+
+    s.angle = (s.angle || 0) + delta;
+    this.adjustSelected(delta * 14);
+    return true;
+  }
+
+  endDrag() {
+    this.draggingSpoolIndex = -1;
+  }
+
   handleClick(x, y) {
     const p = this.activeProgram;
+    // Check spools first
     for (let i = 0; i < p.spools.length; i += 1) {
       const s = p.spools[i];
       if (Math.hypot(x - s.x, y - s.y) <= 32) {
         this.selectedSpoolIndex = i;
         return true;
+      }
+    }
+    // Check winding points to wind thread onto the selected spool
+    for (const wp of p.windPoints) {
+      if (Math.hypot(x - wp.x, y - wp.y) <= 22) {
+        const s = this.selectedSpool;
+        if (s.color === wp.color) {
+          this.adjustSelected(10);
+          s.angle = (s.angle || 0) + 1.1;
+          this.windPulses.push({ x: wp.x, y: wp.y, color: wp.color, life: 0.45 });
+          return true;
+        }
       }
     }
     return false;
@@ -172,6 +238,12 @@ export class BobbinArraySystem {
 
   update(dt) {
     this.time += dt;
+    for (let i = this.windPulses.length - 1; i >= 0; i -= 1) {
+      this.windPulses[i].life -= dt;
+      if (this.windPulses[i].life <= 0) {
+        this.windPulses.splice(i, 1);
+      }
+    }
   }
 
   _findNode(id) {
@@ -291,11 +363,25 @@ export class BobbinArraySystem {
       ctx.restore();
     }
 
+    // 4b. Winding pulse rings
+    for (const pulse of this.windPulses) {
+      const palette = BARRIER_COLORS[pulse.color] || BARRIER_COLORS.cyan;
+      const t = 1 - pulse.life / 0.45;
+      ctx.save();
+      ctx.strokeStyle = palette.hex;
+      ctx.globalAlpha = 1 - t;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(pulse.x, pulse.y, 12 + t * 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // 5. Rotating spools (with selection ring & capacity arc)
     p.spools.forEach((s, idx) => {
       const palette = BARRIER_COLORS[s.color] || BARRIER_COLORS.cyan;
       const isSelected = idx === this.selectedSpoolIndex;
-      const angle = this.time * s.speed * (0.6 + s.tension * 1.1);
+      const angle = (s.angle || 0) + this.time * s.speed * 0.35;
       const ratio = s.used / s.capacity;
 
       ctx.save();
