@@ -12,6 +12,30 @@ export const BARRIER_COLORS = {
 export function createPrograms() {
   return [
     {
+      id: 'TUT-00',
+      name: 'TUTORIAL ROOM',
+      isTutorial: true,
+      spools: [
+        { id: 'S1', x: 270, y: 310, color: 'cyan', capacity: 100, used: 20, target: 45, speed: 1.2, tension: 0.28 },
+      ],
+      guides: [
+        { id: 'G1', x: 480, y: 310 },
+      ],
+      windPoints: [
+        { id: 'W1', x: 690, y: 310, color: 'cyan' },
+      ],
+      links: [
+        { from: 'S1', to: 'G1', color: 'cyan' },
+        { from: 'G1', to: 'W1', color: 'cyan' },
+      ],
+      barriers: [
+        { id: 'BR-1', x: 425, y: 225, w: 110, h: 12, color: 'cyan', threshold: 45 },
+      ],
+      seamPattern: [
+        { spoolId: 'S1', dir: 'CW' },
+      ],
+    },
+    {
       id: 'PRG-01',
       name: 'ALPHA LOOP',
       spools: [
@@ -771,6 +795,25 @@ export class BobbinArraySystem {
 
     // 6. Pattern match verification banner on canvas
     const match = this.checkPatternMatch();
+    if (p.isTutorial && !match.matched) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(11, 24, 38, 0.86)';
+      ctx.strokeStyle = 'rgba(79, 195, 247, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(190, 388, 580, 68, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#7cd4ff';
+      ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('TUTORIAL: 1) Wait for CYAN phase   2) Hold E or drag S1 CW', 480, 415);
+      ctx.fillStyle = '#cfe8f7';
+      ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('Keep tension between 35%–78% to open BR-1 (45% thread required).', 480, 439);
+      ctx.restore();
+    }
     if (match.matched) {
       ctx.save();
       ctx.fillStyle = 'rgba(13, 35, 38, 0.86)';
