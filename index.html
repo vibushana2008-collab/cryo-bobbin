@@ -12,6 +12,16 @@
       <canvas id="gameCanvas" width="960" height="600" tabindex="0">
         Your browser does not support the HTML5 canvas element.
       </canvas>
+      <div id="statusOverlay" class="overlay hidden" role="dialog" aria-live="polite">
+        <div class="overlay-card">
+          <h2 id="overlayTitle">LEVEL CLEARED</h2>
+          <p id="overlayMessage">All seam patterns verified.</p>
+          <div class="btn-row">
+            <button id="overlayRestartBtn" type="button">Restart (R)</button>
+            <button id="overlayNextBtn" type="button" class="active">Next Level</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <aside class="hud-panel" aria-label="Bobbin Control Interface">

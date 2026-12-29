@@ -1,6 +1,7 @@
 import { InputHandler } from './input.js';
 import { FrozenVault } from './vault.js';
 import { BobbinArraySystem, BARRIER_COLORS } from './arrays.js';
+import { SoundFX } from './audio.js';
 
 export const GAME_CONFIG = {
   width: 960,
@@ -21,6 +22,9 @@ export class Game {
     this.input = new InputHandler(canvas, this.width, this.height);
     this.vault = new FrozenVault(this.width, this.height);
     this.arrays = new BobbinArraySystem();
+    this.sfx = new SoundFX();
+    this.lastPhase = this.arrays.getActivePhase();
+    this.gameState = 'playing'; // 'playing' | 'victory' | 'gameover'
     this.ui = this._bindUI();
 
     this.canvas.addEventListener('wheel', (e) => {
@@ -84,7 +88,21 @@ export class Game {
       seamPercentValue: document.getElementById('seamPercentValue'),
       seamPercentFill: document.getElementById('seamPercentFill'),
       fractureWarningBox: document.getElementById('fractureWarningBox'),
+      statusOverlay: document.getElementById('statusOverlay'),
+      overlayTitle: document.getElementById('overlayTitle'),
+      overlayMessage: document.getElementById('overlayMessage'),
+      overlayRestartBtn: document.getElementById('overlayRestartBtn'),
+      overlayNextBtn: document.getElementById('overlayNextBtn'),
     };
+
+    ui.overlayRestartBtn.addEventListener('click', () => this._restartLevel());
+    ui.overlayNextBtn.addEventListener('click', () => {
+      const next = (this.arrays.activeIndex + 1) % this.arrays.programs.length;
+      this.arrays.selectProgram(next);
+      this.gameState = 'playing';
+      ui.statusOverlay.classList.add('hidden');
+      this._syncUI();
+    });
 
     ui.programButtons.innerHTML = '';
     this.arrays.programs.forEach((prog, idx) => {
@@ -263,6 +281,29 @@ export class Game {
     this.rafId = requestAnimationFrame((next) => this._loop(next));
   }
 
+  _restartLevel() {
+    this.state.player.x = this.width / 2;
+    this.state.player.y = this.height / 2;
+    this.state.clicks = [];
+    this.arrays.resetActiveProgram();
+    this.gameState = 'playing';
+    this.ui.statusOverlay.classList.add('hidden');
+    this._syncUI();
+  }
+
+  _showEndOverlay(mode, title, message) {
+    if (this.gameState === mode) return;
+    this.gameState = mode;
+    const card = this.ui.statusOverlay.querySelector('.overlay-card');
+    card.classList.toggle('gameover', mode === 'gameover');
+    this.ui.overlayTitle.textContent = title;
+    this.ui.overlayMessage.textContent = message;
+    this.ui.overlayNextBtn.style.display = mode === 'victory' ? '' : 'none';
+    this.ui.statusOverlay.classList.remove('hidden');
+    if (mode === 'victory') this.sfx.playVictory();
+    else this.sfx.playGameOver();
+  }
+
   update(dt) {
     const { player } = this.state;
     let dx = 0;
@@ -281,8 +322,31 @@ export class Game {
 
     this.vault.update(dt);
     this.arrays.update(dt);
-    if (this.arrays.checkCollisions(this.vault.getAllFloorFractures())) {
+
+    // Phase transition sound effect
+    const currentPhase = this.arrays.getActivePhase();
+    if (currentPhase !== this.lastPhase) {
+      this.lastPhase = currentPhase;
+      this.sfx.playBarrierSwitch();
+    }
+
+    if (this.gameState === 'playing' && this.arrays.checkCollisions(this.vault.getAllFloorFractures())) {
+      this.sfx.playPenalty();
       this._syncUI();
+    }
+
+    // Check Victory / Game Over conditions
+    if (this.gameState === 'playing') {
+      const prog = this.arrays.activeProgram;
+      const match = this.arrays.checkPatternMatch();
+      const emptySpool = prog.spools.find((s) => this.arrays.getRemaining(s) <= 0);
+      if (match.matched) {
+        this._showEndOverlay('victory', '★ LEVEL CLEARED', `${prog.id} (${prog.name}) verified with optimal tension and remaining thread.`);
+      } else if (emptySpool) {
+        this._showEndOverlay('gameover', 'VAULT FAILURE', `Essential spool ${emptySpool.id} ran empty before completing the seam pattern.`);
+      } else if (this.arrays.penalties >= 3) {
+        this._showEndOverlay('gameover', 'VAULT FAILURE', 'Critical frost fracture / hazard damage (3 hits).');
+      }
     }
     const phaseKey = this.arrays.getActivePhase();
     const phasePalette = BARRIER_COLORS[phaseKey] || BARRIER_COLORS.cyan;
@@ -344,11 +408,7 @@ export class Game {
     }
 
     if (this.input.wasKeyPressed('KeyR')) {
-      this.state.player.x = this.width / 2;
-      this.state.player.y = this.height / 2;
-      this.state.clicks = [];
-      this.arrays.resetActiveProgram();
-      this._syncUI();
+      this._restartLevel();
     }
 
     for (let i = this.state.clicks.length - 1; i >= 0; i -= 1) {
