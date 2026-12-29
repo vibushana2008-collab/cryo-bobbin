@@ -281,7 +281,7 @@ export class Game {
 
     this.vault.update(dt);
     this.arrays.update(dt);
-    if (this.arrays.checkCollisions(this.vault.floorFractures)) {
+    if (this.arrays.checkCollisions(this.vault.getAllFloorFractures())) {
       this._syncUI();
     }
     const phaseKey = this.arrays.getActivePhase();

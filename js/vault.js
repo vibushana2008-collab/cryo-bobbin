@@ -73,6 +73,33 @@ export class FrozenVault {
       [{ x: 288, y: 12 }, { x: 304, y: 40 }, { x: 320, y: 56 }],
       [{ x: 660, y: 588 }, { x: 642, y: 562 }, { x: 626, y: 544 }],
     ];
+
+    // Moving frost fractures that shift position across the vault floor
+    this.movingFractures = [
+      {
+        baseX: 390, baseY: 265, ampX: 90, ampY: 18, speed: 0.75, phase: 0,
+        offsets: [{ x: -38, y: -12 }, { x: -10, y: 6 }, { x: 18, y: -8 }, { x: 42, y: 14 }],
+        points: [],
+      },
+      {
+        baseX: 570, baseY: 365, ampX: 85, ampY: 22, speed: -0.9, phase: 1.6,
+        offsets: [{ x: -34, y: 14 }, { x: -6, y: -10 }, { x: 22, y: 8 }, { x: 40, y: -12 }],
+        points: [],
+      },
+    ];
+    this._updateMovingFractures();
+  }
+
+  _updateMovingFractures() {
+    for (const mf of this.movingFractures) {
+      const cx = mf.baseX + Math.sin(this.time * mf.speed + mf.phase) * mf.ampX;
+      const cy = mf.baseY + Math.cos(this.time * mf.speed * 0.8 + mf.phase) * mf.ampY;
+      mf.points = mf.offsets.map((o) => ({ x: cx + o.x, y: cy + o.y }));
+    }
+  }
+
+  getAllFloorFractures() {
+    return this.floorFractures.concat(this.movingFractures.map((mf) => mf.points));
   }
 
   /**
@@ -80,6 +107,7 @@ export class FrozenVault {
    */
   update(dt) {
     this.time += dt;
+    this._updateMovingFractures();
 
     for (const m of this.motes) {
       m.x += m.vx * dt;
@@ -230,6 +258,7 @@ export class FrozenVault {
 
     for (const crack of this.floorFractures) strokeCrack(crack, 0.42);
     for (const crack of this.wallFractures) strokeCrack(crack, 0.58);
+    for (const mf of this.movingFractures) strokeCrack(mf.points, 0.85);
   }
 
   _drawVaultDoor(ctx) {
