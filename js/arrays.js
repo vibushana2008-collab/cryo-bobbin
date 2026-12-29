@@ -797,8 +797,10 @@ export class BobbinArraySystem {
       ctx.restore();
     });
 
-    // 6. Pattern match verification banner on canvas
+    // 6. Pattern match verification & Level Victory banner on canvas
     const match = this.checkPatternMatch();
+    const spoolsHaveThread = p.spools.every((s) => this.getRemaining(s) > 0);
+    const levelVictory = match.matched && this.penalties === 0 && spoolsHaveThread;
     if (p.isTutorial && !match.matched) {
       const s = p.spools[0];
       const stepRotate = Math.abs(s.angle || 0) > 0.2;
@@ -846,7 +848,10 @@ export class BobbinArraySystem {
       ctx.fillStyle = '#5eead4';
       ctx.font = 'bold 13px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(`✓ ${p.id} ${match.details}`, 480, 120);
+      const bannerText = levelVictory
+        ? `★ ${p.id} LEVEL CLEARED — NO FRACTURES & THREAD SAVED`
+        : `✓ ${p.id} ${match.details}`;
+      ctx.fillText(bannerText, 480, 120);
       ctx.restore();
     }
   }

@@ -215,7 +215,13 @@ export class Game {
       ui.fractureWarningBox.innerHTML = '<span class="status-open">CLEAR — NO FRACTURE HIT</span>';
     }
     if (match.matched) {
-      ui.seamStatus.innerHTML = `<span class="status-open">✓ ${match.details}</span>`;
+      const noHits = this.arrays.penalties === 0;
+      const threadLeft = prog.spools.every((s) => this.arrays.getRemaining(s) > 0);
+      if (noHits && threadLeft) {
+        ui.seamStatus.innerHTML = '<span class="status-open">★ LEVEL VICTORY!</span>';
+      } else {
+        ui.seamStatus.innerHTML = `<span class="status-locked">MATCHED — ${!noHits ? 'FRACTURE HIT' : 'EMPTY SPOOL'}</span>`;
+      }
     } else if (this.arrays.seamWarning) {
       ui.seamStatus.innerHTML = `<span class="status-locked">${this.arrays.seamWarning}</span>`;
     } else {
