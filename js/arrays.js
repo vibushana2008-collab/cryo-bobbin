@@ -140,6 +140,53 @@ export function createPrograms() {
         { spoolId: 'S2', dir: 'CW' },
       ],
     },
+    {
+      id: 'PRG-04',
+      name: 'DEEP CRYO VAULT',
+      spools: [
+        { id: 'S1', x: 220, y: 215, color: 'cyan', capacity: 100, used: 20, target: 65, speed: 1.7, tension: 0.30 },
+        { id: 'S2', x: 740, y: 215, color: 'amber', capacity: 100, used: 35, target: 70, speed: -1.5, tension: 0.48 },
+        { id: 'S3', x: 480, y: 455, color: 'red', capacity: 100, used: 30, target: 75, speed: 2.1, tension: 0.42 },
+      ],
+      guides: [
+        { id: 'G1', x: 350, y: 215 },
+        { id: 'G2', x: 610, y: 215 },
+        { id: 'G3', x: 350, y: 345 },
+        { id: 'G4', x: 610, y: 345 },
+        { id: 'G5', x: 480, y: 280 },
+      ],
+      windPoints: [
+        { id: 'W1', x: 480, y: 165, color: 'cyan' },
+        { id: 'W2', x: 720, y: 390, color: 'amber' },
+        { id: 'W3', x: 240, y: 390, color: 'red' },
+        { id: 'W4', x: 480, y: 365, color: 'cyan' },
+      ],
+      links: [
+        { from: 'S1', to: 'G1', color: 'cyan' },
+        { from: 'G1', to: 'G5', color: 'cyan' },
+        { from: 'G5', to: 'W1', color: 'cyan' },
+        { from: 'S2', to: 'G2', color: 'amber' },
+        { from: 'G2', to: 'G4', color: 'amber' },
+        { from: 'G4', to: 'W2', color: 'amber' },
+        { from: 'S3', to: 'G3', color: 'red' },
+        { from: 'G3', to: 'W3', color: 'red' },
+      ],
+      barriers: [
+        { id: 'BR-1', x: 320, y: 145, w: 96, h: 12, color: 'cyan', threshold: 60 },
+        { id: 'BR-2', x: 544, y: 145, w: 96, h: 12, color: 'amber', threshold: 65 },
+        { id: 'BR-3', x: 425, y: 498, w: 110, h: 12, color: 'red', threshold: 70 },
+      ],
+      seamPattern: [
+        { spoolId: 'S1', dir: 'CW' },
+        { spoolId: 'S2', dir: 'CCW' },
+        { spoolId: 'S3', dir: 'CW' },
+        { spoolId: 'S1', dir: 'CCW' },
+      ],
+      hazards: [
+        { x: 480, y: 230, baseX: 480, ampX: 165, speed: 1.5, phase: 0, r: 14 },
+        { x: 480, y: 375, baseX: 480, ampX: 190, speed: -1.9, phase: 1.4, r: 14 },
+      ],
+    },
   ];
 }
 
@@ -284,6 +331,14 @@ export class BobbinArraySystem {
             this._applyPenalty(spool, tipX, tipY, 'FRACTURE HIT! -6 THREAD');
             return true;
           }
+        }
+      }
+
+      // 3. Check collision with moving cryo hazards
+      for (const h of p.hazards || []) {
+        if (Math.hypot(tipX - h.x, tipY - h.y) <= h.r + 10) {
+          this._applyPenalty(spool, tipX, tipY, 'HAZARD HIT! -6 THREAD');
+          return true;
         }
       }
     }
@@ -433,6 +488,9 @@ export class BobbinArraySystem {
   update(dt) {
     this.time += dt;
     this.phaseTimer += dt;
+    for (const h of this.activeProgram.hazards || []) {
+      h.x = h.baseX + Math.sin(this.time * h.speed + h.phase) * h.ampX;
+    }
     if (this.collisionCooldown > 0) {
       this.collisionCooldown = Math.max(0, this.collisionCooldown - dt);
     }
@@ -735,6 +793,29 @@ export class BobbinArraySystem {
       ctx.beginPath();
       ctx.arc(flash.x, flash.y, 8 + t * 28, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4d. Moving cryo hazards (if present in program)
+    for (const h of p.hazards || []) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.25)';
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fecaca';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 4; i += 1) {
+        const a = this.time * 4 + (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(h.x, h.y);
+        ctx.lineTo(h.x + Math.cos(a) * (h.r - 3), h.y + Math.sin(a) * (h.r - 3));
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
